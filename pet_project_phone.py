@@ -141,17 +141,62 @@ def get_result():
         json.dump(products_data, file, indent=4, ensure_ascii=False)
 
 
-def get_tab():
-    wb = Workbook()
-    wb.create_sheet('shit')
-    default_sheet = 'Sheet'
-    if default_sheet in wb.sheetnames:
-        sheet_to_remove = wb[default_sheet]
-        wb.remove(sheet_to_remove)
-    shit = wb['shit']
-    shit['A1'].value = 'Id'
-    shit['B1'].value = 'Name'
-    shit['C1'].value = 'Price'
+###def get_tab():
+    # wb = Workbook()
+    # wb.create_sheet('shit')
+    # default_sheet = 'Sheet'
+    # if default_sheet in wb.sheetnames:
+    #     sheet_to_remove = wb[default_sheet]
+    #     wb.remove(sheet_to_remove)
+    # shit = wb['shit']
+    # shit['A1'].value = 'Id'
+    # shit['B1'].value = 'Name'
+    # shit['C1'].value = 'Price'
+    #
+    # with open('data/4_result.json') as file:
+    #      data = json.load(file)
+    #
+    # params = {
+    #     'categoryIds': '205',
+    #     'offset': '0',
+    #     'filterParams': 'WyJ0b2xrby12LW5hbGljaGlpIiwiLTEyIiwiZGEiXQ==',
+    #     'limit': '36',
+    #     'doTranslit': 'true',
+    #     'context': 'v2dzaG9wX2lkZFMwMDJsY2F0ZWdvcnlfaWRzn2MyMDX/ZmNhdF9JZGMyMDX/',
+    # }
+    #
+    # s = requests.Session()
+    # response = s.get('https://www.mvideo.ru/bff/products/v2/search', params=params, cookies=cookies,
+    #                  headers=headers).json()
+    #
+    # total_items = response.get('body').get('total')
+    # total_items = math.ceil(total_items/36)
+    # print(total_items)
+    # item = 0
+    # us = 2
+    # for item in range(total_items):
+    #
+    #     for i in data[f"{item}"]["body"]["products"]:
+    #         print(item)
+    #         shit[f'A{us}'].value = i['productId']
+    #         print(i['productId'])
+    #         shit[f'B{us}'].value = i['name'].replace('Смартфон', '')
+    #         print(i['name'].replace('Смартфон', ''))
+    #         shit[f'C{us}'].value = i["item_salePrice"]
+    #         print(i['item_salePrice'])
+    #         print(' ')
+    #         us+=1
+    #
+    # wb.save('/home/vboxuser/PycharmProjects/PythonProject/pet_project_phone/data/phone.xlsx')
+
+def get_bd():
+    bd = sqlite3.connect('data.db')
+    sql = bd.cursor()
+    sql.execute("""CREATE TABLE IF NOT EXISTS phons (
+    ID INT,
+    NAME TEXT,
+    PRICE BIGINT
+    )""")
 
     with open('data/4_result.json') as file:
          data = json.load(file)
@@ -170,59 +215,16 @@ def get_tab():
                      headers=headers).json()
 
     total_items = response.get('body').get('total')
-    total_items = math.ceil(total_items/36)
-    print(total_items)
-    item = 0
-    us = 2
-    for item in range(total_items):
-
-        for i in data[f"{item}"]["body"]["products"]:
-            print(item)
-            shit[f'A{us}'].value = i['productId']
-            print(i['productId'])
-            shit[f'B{us}'].value = i['name'].replace('Смартфон', '')
-            print(i['name'].replace('Смартфон', ''))
-            shit[f'C{us}'].value = i["item_salePrice"]
-            print(i['item_salePrice'])
-            print(' ')
-            us+=1
-
-    wb.save('/home/vboxuser/pet_project_phone/data/phone.xlsx')
-
-def get_bd():
-    bd = sqlite3.connect('data.db')
-    sql = bd.cursor()
-    sql.execute("""CREATE TABLE IF NOT EXISTS phons (
-    ID INT,
-    NAME TEXT,
-    PRICE BIGINT
-    )""")
-
-    params = {
-        'categoryIds': '205',
-        'offset': '0',
-        'filterParams': 'WyJ0b2xrby12LW5hbGljaGlpIiwiLTEyIiwiZGEiXQ==',
-        'limit': '36',
-        'doTranslit': 'true',
-        'context': 'v2dzaG9wX2lkZFMwMDJsY2F0ZWdvcnlfaWRzn2MyMDX/ZmNhdF9JZGMyMDX/',
-    }
-
-    s = requests.Session()
-    response = s.get('https://www.mvideo.ru/bff/products/v2/search', params=params, cookies=cookies,
-                     headers=headers).json()
-
-    total_items = response.get('body').get('total')
     total_items = math.ceil(total_items / 36)
-    us = 2
 
-    wb = load_workbook(filename="data/phone.xlsx")
-    sheet = wb.active
 
-    for i in range(total_items):
-        print(f"{sheet[f'A{us}'].value} | {sheet[f'B{us}'].value} | {sheet[f'C{us}'].value}")
-        sql.execute(f"INSERT INTO phons VALUES (?, ?, ?)", (sheet[f'A{us}'].value,sheet[f'B{us}'].value,sheet[f'C{us}'].value))
-        bd.commit()
-        us+=1
+    for item in range(total_items):
+        for i in data[f"{item}"]["body"]["products"]:
+            print(f'{i['productId']} | {i['name'].replace('Смартфон', '')} | {i["item_salePrice"]}')
+            sql.execute(f"INSERT INTO phons VALUES (?, ?, ?)",(i['productId'], i['name'].replace('Смартфон', ''), i["item_salePrice"]))
+            bd.commit()
+
+
 
 
     bd.commit()
@@ -234,7 +236,6 @@ def get_bd():
 def main():
     get_data()
     get_result()
-    get_tab()
     get_bd()
 
 
